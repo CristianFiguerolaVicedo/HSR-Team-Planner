@@ -12,9 +12,17 @@ spring:
     hikari:
       # Free plans: little memory on the app, few connections on the database
       maximum-pool-size: ${DB_POOL_SIZE:5}
+      # Close connections that sit unused, so Neon can suspend its compute when nobody uses the site.
+      # Neon's free plan counts compute hours: an always-open pool kept it awake all day.
+      minimum-idle: 0
+      idle-timeout: 60000      # 1 minute
+      keepalive-time: 0        # no pings on idle connections (they would wake Neon up)
   session:
     jdbc:
       initialize-schema: never   # tables created by Flyway (V7)
+      # Delete expired sessions once a day instead of every minute (the default), which ran a query
+      # on Neon every minute and never let it suspend
+      cleanup-cron: "0 0 4 * * *"
   jpa:
     open-in-view: false
     hibernate:
